@@ -87,6 +87,28 @@ describe("tryResolveNpmExecutable", () => {
     assert.deepStrictEqual(logger.warnings, ["Failed resolving package.json"]);
   });
 
+  it("skips a platform package whose version could escape the temp directory", async () => {
+    const tmpDir = path.resolve("/tmp");
+    const env = new TestEnvironment({ platform: "win32", tmpdir: tmpDir });
+    const packageDir = path.join(projectDir, "node_modules/@dprint/win32-x64");
+    writePlatformPackage(env, packageDir, "x/../../../evil");
+    const logger = createLogger();
+
+    assert.strictEqual(await tryResolveNpmExecutable(projectDir, env, logger), undefined);
+    assert.deepStrictEqual(logger.warnings, ["Invalid version in package.json"]);
+  });
+
+  it("skips a platform package without a string version", async () => {
+    const env = new TestEnvironment();
+    const packageDir = path.join(projectDir, "node_modules/@dprint/linux-x64-glibc");
+    env.writeFile(path.join(packageDir, "dprint"), "");
+    env.writeFile(path.join(packageDir, "package.json"), "{}");
+    const logger = createLogger();
+
+    assert.strictEqual(await tryResolveNpmExecutable(projectDir, env, logger), undefined);
+    assert.deepStrictEqual(logger.warnings, ["Invalid version in package.json"]);
+  });
+
   it("copies the executable to the temp directory on windows", async () => {
     const tmpDir = path.resolve("/tmp");
     const env = new TestEnvironment({ platform: "win32", tmpdir: tmpDir });

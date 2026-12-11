@@ -114,15 +114,24 @@ async function tryResolvePlatformPackage(
   if (packageJsonText == null) {
     return undefined;
   }
+  let version: unknown;
   try {
-    return {
-      version: JSON.parse(packageJsonText).version,
-      path: npmExecutablePath,
-    };
+    version = JSON.parse(packageJsonText).version;
   } catch (err) {
     logger.logWarn("Failed resolving package.json", pkgJsonPath, " - Error:", err);
     return undefined;
   }
+  // the version is used in the name of the executable's copy in the temp directory, so it
+  // can't contain a path separator that would let the copy be written outside of it
+  if (typeof version !== "string" || !isValidVersion(version)) {
+    logger.logWarn("Invalid version in package.json", pkgJsonPath, " - Version:", version);
+    return undefined;
+  }
+  return { version, path: npmExecutablePath };
+}
+
+function isValidVersion(version: string) {
+  return /^[0-9A-Za-z.+-]+$/.test(version);
 }
 
 /** Copies to the temp directory that are in progress, keyed by the temp file's path. */
