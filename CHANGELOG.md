@@ -1,5 +1,9 @@
 # Change Log
 
+### 0.19.1
+
+- fix: validate the version of a dprint package found in node_modules (#194)
+
 ### 0.19.0
 
 - feat: format the files of a workspace with dprint's language server (#192)
